@@ -1,0 +1,21 @@
+{
+  "name": "deployflow",
+  "version": "1.0.0",
+  "description": "A minimal production-quality Node.js app with CI/CD pipeline",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "jest --verbose"
+  },
+  "keywords": ["devops", "ci-cd", "docker", "github-actions"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.0"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "supertest": "^7.0.0"
+  }
+}
