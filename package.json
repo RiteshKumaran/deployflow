@@ -1,20 +1,23 @@
 {
   "name": "deployflow",
-  "version": "1.0.0",
-  "description": "A minimal production-quality Node.js app with CI/CD pipeline",
+  "version": "2.0.0",
+  "description": "A production-quality Node.js app with CI/CD, Docker Compose, and monitoring",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
-    "test": "jest --verbose"
+    "test": "jest --verbose",
+    "test:coverage": "jest --verbose --coverage",
+    "lint": "eslint src/ tests/"
   },
-  "keywords": ["devops", "ci-cd", "docker", "github-actions"],
+  "keywords": ["devops", "ci-cd", "docker", "github-actions", "docker-compose", "nginx"],
   "author": "",
   "license": "MIT",
   "dependencies": {
     "express": "^4.21.0"
   },
   "devDependencies": {
+    "eslint": "^8.57.0",
     "jest": "^29.7.0",
     "supertest": "^7.0.0"
   }

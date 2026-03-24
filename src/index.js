@@ -1,22 +1,44 @@
 const express = require("express");
+const config = require("./config");
+const logger = require("./middleware/logger");
 
 const app = express();
-const PORT = process.env.PORT || 3000;
 
-// Root route — confirms the app is running
+app.use(logger);
+
+let requestCount = 0;
+app.use((_req, _res, next) => {
+  requestCount++;
+  next();
+});
+
 app.get("/", (_req, res) => {
   res.json({ status: "success", message: "App running" });
 });
 
-// Health check — used by Docker, load balancers, and CI pipelines
 app.get("/health", (_req, res) => {
   res.json({ status: "OK" });
 });
 
-// Only start listening when run directly (not during tests)
+app.get("/metrics", (_req, res) => {
+  const memoryUsage = process.memoryUsage();
+
+  res.json({
+    uptime: Math.floor(process.uptime()),
+    requestCount,
+    memory: {
+      rss: `${(memoryUsage.rss / 1024 / 1024).toFixed(2)} MB`,
+      heapUsed: `${(memoryUsage.heapUsed / 1024 / 1024).toFixed(2)} MB`,
+    },
+    environment: config.env,
+    nodeVersion: process.version,
+  });
+});
+
 if (require.main === module) {
-  app.listen(PORT, () => {
-    console.log(`🚀 DeployFlow running on http://localhost:${PORT}`);
+  app.listen(config.port, () => {
+    console.log(`🚀 DeployFlow running on http://localhost:${config.port}`);
+    console.log(`📊 Environment: ${config.env}`);
   });
 }
 

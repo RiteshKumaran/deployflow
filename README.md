@@ -1,109 +1,129 @@
-# 🚀 DeployFlow
+# 🚀 DeployFlow v2
 
-A minimal, production-quality Node.js app with a complete CI/CD pipeline using GitHub Actions and Docker.
+A production-quality Node.js app with a complete CI/CD pipeline, Docker Compose multi-container architecture, Nginx reverse proxy, and application monitoring.
+
+## Architecture
+
+```
+                    ┌─────────────────────────────────────────┐
+                    │           Docker Compose Network         │
+  User Request      │                                         │
+  ────────────►     │  ┌─────────┐    ┌─────────┐    ┌─────┐ │
+  Port 80           │  │  Nginx  │───►│ Express │───►│Mongo│ │
+  ◄────────────     │  │ (proxy) │    │  (app)  │    │(db) │ │
+  Response          │  └─────────┘    └─────────┘    └─────┘ │
+                    └─────────────────────────────────────────┘
+```
 
 ## Project Structure
 
 ```
 deployflow/
-├── src/index.js              # Express app (/, /health routes)
-├── tests/index.test.js       # Jest tests
-├── .github/workflows/ci.yml  # GitHub Actions CI/CD pipeline
-├── Dockerfile                # Docker containerization
-├── .dockerignore             # Files excluded from Docker build
-├── .gitignore                # Files excluded from Git
+├── src/
+│   ├── index.js              # Express app (/, /health, /metrics)
+│   ├── config.js             # Environment-based configuration
+│   └── middleware/
+│       └── logger.js         # Request logging middleware
+├── tests/
+│   └── index.test.js         # Jest tests (3 tests)
+├── nginx/
+│   └── nginx.conf            # Reverse proxy configuration
+├── .github/
+│   └── workflows/
+│       └── ci.yml            # CI/CD: lint → audit → test → build
+├── docker-compose.yml        # Production: app + mongo + nginx
+├── docker-compose.dev.yml    # Dev overrides (hot-reload, debug ports)
+├── Dockerfile                # Multi-stage production build
+├── Makefile                  # Developer shortcuts
+├── .eslintrc.json            # Code quality rules
+├── .env.example              # Environment variable template
+├── .dockerignore             # Docker build exclusions
+├── .gitignore                # Git exclusions
 ├── package.json              # Dependencies & scripts
 └── README.md                 # You are here
 ```
 
-## Getting Started
+## Quick Start
 
-### 1. Install dependencies
+### Run Locally (No Docker)
 
 ```bash
+# Install dependencies
 npm install
-```
 
-Installs Express (runtime) and Jest + Supertest (testing).
-
-### 2. Run the app locally
-
-```bash
+# Start the server
 npm start
+
+# Test the endpoints
+curl http://localhost:3000/          # → {"status":"success","message":"App running"}
+curl http://localhost:3000/health    # → {"status":"OK"}
+curl http://localhost:3000/metrics   # → {uptime, memory, requestCount, ...}
 ```
 
-Starts the server on `http://localhost:3000`.
-
-### 3. Run in dev mode (auto-restart on changes)
+### Run with Docker Compose
 
 ```bash
-npm run dev
+# Start all services (app + MongoDB + Nginx)
+make dev
+
+# Or without make:
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+
+# Test through Nginx (port 80)
+curl http://localhost/
+curl http://localhost/health
+curl http://localhost/metrics
 ```
 
-Uses Node.js `--watch` flag — no extra dependencies needed.
-
-### 4. Run tests
+### Run Tests
 
 ```bash
-npm test
+npm test                  # Run tests
+npm run test:coverage     # Run tests with coverage report
+npm run lint              # Check code quality
 ```
 
-Runs Jest tests to verify both routes return correct responses.
+## Makefile Commands
 
-## Docker
+| Command | Description |
+|---------|-------------|
+| `make dev` | Start dev environment (hot-reload) |
+| `make prod` | Start production environment |
+| `make test` | Run tests |
+| `make lint` | Run linter |
+| `make build` | Build production Docker image |
+| `make clean` | Stop all containers, remove volumes |
+| `make logs` | Follow live container logs |
 
-### Build the Docker image
+## CI/CD Pipeline
 
-```bash
-docker build -t deployflow .
+Runs automatically on every push/PR to `main`:
+
 ```
-
-Creates a lightweight Alpine-based container image.
-
-### Run the container
-
-```bash
-docker run -p 3000:3000 deployflow
-```
-
-Maps container port 3000 to your machine. Visit `http://localhost:3000`.
-
-### Verify it's running
-
-```bash
-curl http://localhost:3000/        # → {"status":"success","message":"App running"}
-curl http://localhost:3000/health  # → {"status":"OK"}
+Push to GitHub
+     ↓
+┌─────────┐    ┌──────────┐    ┌──────────────┐    ┌─────────────┐
+│  Lint   │───►│ Security │───►│ Test +       │───►│ Build &     │
+│         │    │  Audit   │    │ Coverage     │    │ Push Image  │
+└─────────┘    └──────────┘    └──────────────┘    └─────────────┘
 ```
 
 ## Push to GitHub
 
 ```bash
-# Initialize a Git repo (skip if already done)
-git init
-git branch -M main
-
-# Stage and commit all files
 git add .
-git commit -m "Initial commit: DeployFlow CI/CD project"
-
-# Add your GitHub remote and push
+git commit -m "feat: DeployFlow v2 — Docker Compose, Nginx, enhanced CI/CD"
 git remote add origin https://github.com/<your-username>/deployflow.git
 git push -u origin main
 ```
 
-Once pushed, GitHub Actions will automatically run the CI/CD pipeline.
+## API Endpoints
 
-## CI/CD Pipeline
-
-The pipeline (`.github/workflows/ci.yml`) runs on every push or PR to `main`:
-
-| Step | What it does |
-|------|-------------|
-| **Checkout** | Pulls the latest code |
-| **Setup Node.js** | Installs Node.js 20 with npm caching |
-| **Install deps** | Runs `npm ci` for a clean install |
-| **Run tests** | Executes `npm test` |
-| **Build Docker** | Builds the Docker image (only if tests pass) |
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/` | GET | App status |
+| `/health` | GET | Health check (used by Docker & load balancers) |
+| `/metrics` | GET | System metrics (uptime, memory, request count) |
 
 ## License
 
